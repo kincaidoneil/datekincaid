@@ -81,7 +81,7 @@ export function BountyModal({ onClosed }: { onClosed: () => void }) {
                 {/* Sized to the viewport so the domain never wraps */}
                 <span className="my-2 block font-leap text-[min(6.4vw,2rem)] leading-none text-slate-900">
                   {/* Leap is all caps, so the Date button's gradient is what splits the two words */}
-                  <span className="bg-linear-to-b from-pink-400 to-red-600 bg-clip-text text-transparent">
+                  <span className="mr-[0.12em] bg-linear-to-b from-pink-400 to-red-600 bg-clip-text text-transparent">
                     date
                   </span>
                   kincaid.com
