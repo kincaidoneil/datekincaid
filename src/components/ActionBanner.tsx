@@ -104,7 +104,11 @@ export function ActionBanner() {
 
         <motion.div variants={childVariants}>
           <motion.div style={{ y: y2 }}>
-            {phone ? <TextMeButton phone={phone} /> : <BountyButton />}
+            {phone ? (
+              <TextMeButton phone={phone} />
+            ) : (
+              <BountyButton visible={shouldAnimate} />
+            )}
           </motion.div>
         </motion.div>
       </div>
@@ -165,31 +169,64 @@ function DateButton() {
   )
 }
 
-/** How long each label shows before the button flips to the other one. */
+/**
+ * How long each label shows before the button switches to the other one. It
+ * starts quick to catch the eye, then slows down so it doesn't distract from
+ * reading the page.
+ */
 const BOUNTY_FLIP_MS = 2600
+const BOUNTY_SLOW_FLIP_MS = 6000
+const BOUNTY_QUICK_FLIPS = 4
 
-const flipVariants = {
-  enter: { y: "110%", rotateX: -70, opacity: 0 },
-  center: { y: "0%", rotateX: 0, opacity: 1 },
-  exit: { y: "-110%", rotateX: 70, opacity: 0 },
+/** Lets "Refer a hot friend" sit for a beat after the button slides in. */
+const BOUNTY_FIRST_FLIP_MS = 3500
+
+/** Each word enters from the right and leaves to the left, a little after the one before it. */
+const wordVariants = {
+  hidden: { opacity: 0, x: 14 },
+  visible: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: -14 },
+}
+
+const labelVariants = {
+  visible: { transition: { staggerChildren: 0.08 } },
+  exit: { transition: { staggerChildren: 0.05 } },
+}
+
+/** "$500" types in one character at a time, after "Get" has landed. */
+const amountVariants = {
+  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } },
+  exit: wordVariants.exit,
+}
+
+const characterVariants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0 } },
 }
 
 /**
- * "Refer a hot friend, get $500" doesn't fit on the button, so it flips
- * between the two halves. The $500 half gets a jiggle, since that's the part
- * that makes people tap.
+ * "Refer a hot friend, get $500" doesn't fit on the button, so it alternates
+ * between the two halves. The $500 half gets a jiggle once it's typed out,
+ * since that's the part that makes people tap.
  */
-function BountyButton() {
+function BountyButton({ visible }: { visible: boolean }) {
   const navigate = useNavigate()
   const [showBounty, setShowBounty] = useState(false)
 
+  // Hold off until the banner has animated in, or the first switch happens offscreen.
   useEffect(() => {
-    const interval = setInterval(
-      () => setShowBounty((shown) => !shown),
-      BOUNTY_FLIP_MS,
-    )
-    return () => clearInterval(interval)
-  }, [])
+    if (!visible) return
+    let flips = 0
+    let timer = setTimeout(function flip() {
+      setShowBounty((shown) => !shown)
+      flips += 1
+      timer = setTimeout(
+        flip,
+        flips < BOUNTY_QUICK_FLIPS ? BOUNTY_FLIP_MS : BOUNTY_SLOW_FLIP_MS,
+      )
+    }, BOUNTY_FIRST_FLIP_MS)
+    return () => clearTimeout(timer)
+  }, [visible])
 
   return (
     <Button
@@ -199,36 +236,60 @@ function BountyButton() {
       animate={
         showBounty ? { rotate: [0, -6, 5, -3, 0], scale: [1, 1.08, 1] } : {}
       }
-      transition={{ duration: 0.6, delay: 0.15 }}
-      className="perspective-[400px]">
+      transition={{ duration: 0.6, delay: 0.9 }}>
       <span
         aria-hidden
         className="motion-safe:animate-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-linear-to-r from-transparent via-white/45 to-transparent"
       />
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          aria-hidden
-          key={showBounty ? "bounty" : "refer"}
-          variants={flipVariants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          transition={{ type: "spring", stiffness: 260, damping: 20 }}
-          className="block">
-          {showBounty ? (
-            <span className="flex items-baseline justify-center gap-1">
-              <span className="text-base">Get</span>
-              <span className="font-leap text-[1.75rem] tracking-wider text-yellow-100 [text-shadow:0_0_12px_rgb(254_240_138/0.8)]">
-                $500
-              </span>
-            </span>
-          ) : (
-            <span>
-              Refer a <br />
-              <span className="text-orange-200">hot</span> friend
-            </span>
-          )}
-        </motion.span>
+      <AnimatePresence mode="wait" initial={false}>
+        {showBounty ? (
+          <motion.span
+            aria-hidden
+            key="bounty"
+            variants={labelVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="flex flex-col items-start leading-none">
+            <motion.span variants={wordVariants} className="text-sm">
+              Get
+            </motion.span>
+            <motion.span
+              variants={amountVariants}
+              className="font-leap text-[1.75rem] tracking-wider text-yellow-100 [text-shadow:0_0_12px_rgb(254_240_138/0.8)]">
+              {Array.from("$500", (character, index) => (
+                <motion.span key={index} variants={characterVariants}>
+                  {character}
+                </motion.span>
+              ))}
+            </motion.span>
+          </motion.span>
+        ) : (
+          <motion.span
+            aria-hidden
+            key="refer"
+            variants={labelVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="block">
+            <motion.span variants={wordVariants} className="inline-block">
+              Refer
+            </motion.span>{" "}
+            <motion.span variants={wordVariants} className="inline-block">
+              a
+            </motion.span>
+            <br />
+            <motion.span
+              variants={wordVariants}
+              className="inline-block text-orange-200">
+              hot
+            </motion.span>{" "}
+            <motion.span variants={wordVariants} className="inline-block">
+              friend
+            </motion.span>
+          </motion.span>
+        )}
       </AnimatePresence>
     </Button>
   )

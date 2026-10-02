@@ -1,5 +1,5 @@
 import { usePostHog } from "@posthog/react"
-import { XIcon } from "lucide-react"
+import { LinkIcon, XIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 import { useEffect, useRef, useState } from "react"
 
@@ -64,7 +64,7 @@ export function BountyModal({ onClosed }: { onClosed: () => void }) {
             transition={{ type: "spring", stiffness: 300, damping: 32 }}
             // Hedvig's "ff" ligature renders as a gap, as in `Prose`
             style={{ fontVariantLigatures: "no-common-ligatures" }}
-            className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-amber-50 px-6 pt-10 pb-12 shadow-2xl outline-none sm:rounded-3xl">
+            className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-amber-50 px-3 pt-14 pb-10 sm:px-6 shadow-2xl outline-none sm:rounded-3xl">
             <button
               type="button"
               aria-label="Close"
@@ -73,38 +73,35 @@ export function BountyModal({ onClosed }: { onClosed: () => void }) {
               <XIcon />
             </button>
 
-            <div className="rounded-2xl border-4 border-double border-amber-700/40 px-5 py-8 text-center">
-              <p className="font-sans text-xs font-black tracking-[0.2em] text-amber-800/70 uppercase">
-                Est. 2026 · Brooklyn, NY
-              </p>
-
+            <div className="rounded-2xl border-4 border-double border-amber-700/40 px-4 pt-10 pb-6 text-center sm:px-8">
               <h2
                 id="bounty-title"
-                className="mt-4 font-leap text-[1.75rem] leading-tight tracking-wider text-slate-900 uppercase sm:text-[2rem]">
-                The Official datekincaid
-                <wbr />
-                .com Referral Program
+                className="font-serif text-xl leading-snug text-amber-900/80">
+                The official
+                {/* Sized to the viewport so the domain never wraps */}
+                <span className="my-2 block font-leap text-[min(6.4vw,2rem)] leading-none text-slate-900">
+                  {/* Leap is all caps, so the Date button's gradient is what splits the two words */}
+                  <span className="bg-linear-to-b from-pink-400 to-red-600 bg-clip-text text-transparent">
+                    date
+                  </span>
+                  kincaid.com
+                </span>
+                referral program
               </h2>
 
-              <motion.div
-                initial={{ scale: 2.2, rotate: -30, opacity: 0 }}
-                animate={{ scale: 1, rotate: -8, opacity: 1 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 400,
-                  damping: 14,
-                  delay: 0.35,
-                }}
-                className="mx-auto mt-6 grid size-32 place-content-center rounded-full border-4 border-dashed border-red-600 text-red-600">
-                <span className="font-sans text-xs font-black tracking-widest uppercase">
-                  Bounty
-                </span>
-                <span className="font-leap text-4xl leading-none">$500</span>
-              </motion.div>
+              <div
+                aria-hidden
+                className="my-6 flex items-center gap-3 text-amber-700/50">
+                <span className="h-px flex-1 bg-current" />✦
+                <span className="h-px flex-1 bg-current" />
+              </div>
 
-              <p className="mt-6 font-serif text-lg leading-relaxed text-slate-800">
-                Know someone I’d hit it off with? Nominate them. If we date for
-                six months, you get $500. This is a real, legally binding offer.
+              <p className="font-serif text-2xl leading-snug text-balance text-slate-900">
+                If you refer a friend and we date for six months, I’ll pay you
+                $500.
+              </p>
+              <p className="mt-3 font-serif text-lg text-slate-600">
+                This is a real, legally binding offer.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 font-sans">
@@ -117,15 +114,16 @@ export function BountyModal({ onClosed }: { onClosed: () => void }) {
                 <button
                   type="button"
                   onClick={() => void share()}
-                  className="cursor-pointer rounded-full px-6 py-3 font-bold text-orange-700 transition hover:bg-amber-100 active:scale-95">
-                  Or just share the site
+                  className="flex cursor-pointer items-center justify-center gap-2 rounded-full border border-amber-800/20 bg-white/60 px-4 py-3 font-serif text-base text-slate-700 transition hover:bg-white active:scale-95">
+                  <LinkIcon aria-hidden className="size-4 text-slate-500" />
+                  Or just copy and share the link
                 </button>
               </div>
             </div>
 
             <Prose
               Component="section"
-              className="prose-sm mt-10 prose-h3:font-sans prose-h3:text-sm prose-h3:font-black prose-h3:tracking-[0.2em] prose-h3:uppercase prose-p:text-sm prose-li:text-sm">
+              className="prose-sm mt-10 px-3 sm:px-0 prose-h3:text-2xl prose-p:text-sm prose-li:text-sm">
               <BountyRules />
             </Prose>
           </motion.div>
