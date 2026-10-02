@@ -108,7 +108,7 @@ export function BountyModal({ onClosed }: { onClosed: () => void }) {
                 <button
                   type="button"
                   onClick={() => openTallyForm("nomination")}
-                  className="cursor-pointer rounded-full bg-linear-to-b from-pink-400 to-red-600 px-6 py-4 text-lg font-black tracking-wide text-white uppercase shadow-lg transition active:scale-95">
+                  className="cursor-pointer rounded-full bg-linear-to-b from-pink-400 to-red-600 px-4 py-4 font-leap text-[1.3rem] leading-none tracking-wide text-white uppercase shadow-lg transition active:scale-95">
                   Nominate a friend
                 </button>
                 <button

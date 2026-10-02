@@ -68,6 +68,9 @@ export function ActionBanner() {
 
   const { phone } = useQueryParams()
 
+  // One clock drives both buttons, so they take turns instead of competing
+  const flips = useFlipCount(shouldAnimate)
+
   return (
     <motion.div
       initial="hidden"
@@ -98,7 +101,7 @@ export function ActionBanner() {
       <div className="relative z-30 flex flex-row items-end justify-center gap-6">
         <motion.div variants={childVariants}>
           <motion.div style={{ y: y1 }}>
-            <DateButton />
+            <DateButton replay={Math.floor(flips / 2)} />
           </motion.div>
         </motion.div>
 
@@ -107,7 +110,7 @@ export function ActionBanner() {
             {phone ? (
               <TextMeButton phone={phone} />
             ) : (
-              <BountyButton visible={shouldAnimate} />
+              <BountyButton showBounty={flips % 2 === 1} />
             )}
           </motion.div>
         </motion.div>
@@ -147,41 +150,38 @@ function Button({
   )
 }
 
-function DateButton() {
-  const { vip } = useQueryParams()
-  const openTallyForm = useOpenTallyForm()
+/**
+ * How long each label shows before the buttons animate again. It starts quick
+ * to catch the eye, then slows down so it doesn't distract from reading the
+ * page.
+ */
+const FLIP_MS = 2600
+const SLOW_FLIP_MS = 6000
+const QUICK_FLIPS = 4
 
-  return (
-    <Button
-      variant="date"
-      onClick={() => openTallyForm(vip ? "vipApplication" : "application")}>
-      <HeartIcon className="animate-float absolute top-0 left-1 origin-center stroke-white/70 blur-[1.5px]" />
-      <HeartIcon
-        className="animate-float absolute right-1 bottom-0 origin-center stroke-white/70 blur-[1.5px]"
-        style={
-          {
-            "--float-direction": -1,
-          } as React.CSSProperties
-        }
-      />
-      <div className="-mr-1.5">Date?</div>
-    </Button>
-  )
+/** Lets the buttons sit for a beat after they slide in. */
+const FIRST_FLIP_MS = 3500
+
+/** Counts how many times the labels have switched since the banner appeared. */
+function useFlipCount(active: boolean): number {
+  const [flips, setFlips] = useState(0)
+
+  // Hold off until the banner has animated in, or the first switch happens offscreen.
+  useEffect(() => {
+    if (!active) return
+    let count = 0
+    let timer = setTimeout(function flip() {
+      count += 1
+      setFlips(count)
+      timer = setTimeout(flip, count < QUICK_FLIPS ? FLIP_MS : SLOW_FLIP_MS)
+    }, FIRST_FLIP_MS)
+    return () => clearTimeout(timer)
+  }, [active])
+
+  return flips
 }
 
-/**
- * How long each label shows before the button switches to the other one. It
- * starts quick to catch the eye, then slows down so it doesn't distract from
- * reading the page.
- */
-const BOUNTY_FLIP_MS = 2600
-const BOUNTY_SLOW_FLIP_MS = 6000
-const BOUNTY_QUICK_FLIPS = 4
-
-/** Lets "Refer a hot friend" sit for a beat after the button slides in. */
-const BOUNTY_FIRST_FLIP_MS = 3500
-
-/** Each word enters from the right and leaves to the left, a little after the one before it. */
+/** Each word or letter enters from the right and leaves to the left, a little after the one before it. */
 const wordVariants = {
   hidden: { opacity: 0, x: 14 },
   visible: { opacity: 1, x: 0 },
@@ -191,6 +191,12 @@ const wordVariants = {
 const labelVariants = {
   visible: { transition: { staggerChildren: 0.08 } },
   exit: { transition: { staggerChildren: 0.05 } },
+}
+
+/** Waits for the Refer button to finish its own switch before "Date?" replays. */
+const dateVariants = {
+  visible: { transition: { staggerChildren: 0.06 } },
+  exit: { transition: { staggerChildren: 0.04, delayChildren: 0.8 } },
 }
 
 /** "$500" types in one character at a time, after "Get" has landed. */
@@ -204,38 +210,62 @@ const characterVariants = {
   visible: { opacity: 1, transition: { duration: 0 } },
 }
 
+/** "Date?" replays its letters each time `replay` changes. */
+function DateButton({ replay }: { replay: number }) {
+  const { vip } = useQueryParams()
+  const openTallyForm = useOpenTallyForm()
+
+  return (
+    <Button
+      variant="date"
+      aria-label="Date?"
+      onClick={() => openTallyForm(vip ? "vipApplication" : "application")}>
+      <HeartIcon className="animate-float absolute top-0 left-1 origin-center stroke-white/70 blur-[1.5px]" />
+      <HeartIcon
+        className="animate-float absolute right-1 bottom-0 origin-center stroke-white/70 blur-[1.5px]"
+        style={
+          {
+            "--float-direction": -1,
+          } as React.CSSProperties
+        }
+      />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          aria-hidden
+          key={replay}
+          variants={dateVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="-mr-1.5">
+          {Array.from("Date?", (letter, index) => (
+            <motion.span
+              key={index}
+              variants={wordVariants}
+              className="inline-block">
+              {letter}
+            </motion.span>
+          ))}
+        </motion.div>
+      </AnimatePresence>
+    </Button>
+  )
+}
+
 /**
  * "Refer a hot friend, get $500" doesn't fit on the button, so it alternates
  * between the two halves. The $500 half gets a jiggle once it's typed out,
  * since that's the part that makes people tap.
  */
-function BountyButton({ visible }: { visible: boolean }) {
+function BountyButton({ showBounty }: { showBounty: boolean }) {
   const navigate = useNavigate()
-  const [showBounty, setShowBounty] = useState(false)
-
-  // Hold off until the banner has animated in, or the first switch happens offscreen.
-  useEffect(() => {
-    if (!visible) return
-    let flips = 0
-    let timer = setTimeout(function flip() {
-      setShowBounty((shown) => !shown)
-      flips += 1
-      timer = setTimeout(
-        flip,
-        flips < BOUNTY_QUICK_FLIPS ? BOUNTY_FLIP_MS : BOUNTY_SLOW_FLIP_MS,
-      )
-    }, BOUNTY_FIRST_FLIP_MS)
-    return () => clearTimeout(timer)
-  }, [visible])
 
   return (
     <Button
       variant="secondary"
       aria-label="Refer a hot friend, get $500"
       onClick={() => void navigate({ to: "/bounty", resetScroll: false })}
-      animate={
-        showBounty ? { rotate: [0, -6, 5, -3, 0], scale: [1, 1.08, 1] } : {}
-      }
+      animate={showBounty ? { rotate: [0, -6, 5, -3, 0] } : {}}
       transition={{ duration: 0.6, delay: 0.9 }}>
       <span
         aria-hidden
