@@ -55,14 +55,29 @@ function createRefCode(): string {
   return `${adjective}-${noun}-${digits}`
 }
 
-/** This visitor's own code, minted once and reused for every link they share. */
-export function getRefCode(): string {
-  const existing = localStorage.getItem(REF_CODE_KEY)
-  if (existing && INBOUND_PATTERN.test(existing)) return existing
+/** Used when storage is blocked, so the code still holds for this page view. */
+let memoryRefCode: string | undefined
 
-  const code = createRefCode()
-  localStorage.setItem(REF_CODE_KEY, code)
-  return code
+/**
+ * This visitor's own code, minted once and reused for every link they share.
+ * Storage can throw (blocked site data, some private modes), and the Date and
+ * Nominate buttons depend on this, so a failure falls back to memory.
+ */
+export function getRefCode(): string {
+  try {
+    const existing = localStorage.getItem(REF_CODE_KEY)
+    if (existing && INBOUND_PATTERN.test(existing)) return existing
+  } catch {
+    // Unreadable storage; fall through to minting a code.
+  }
+
+  memoryRefCode ??= createRefCode()
+  try {
+    localStorage.setItem(REF_CODE_KEY, memoryRefCode)
+  } catch {
+    // Unwritable storage; the in-memory code lasts for this page view.
+  }
+  return memoryRefCode
 }
 
 /** Accepts legacy distinct-ID codes too, since links shared before this change are still circulating. */

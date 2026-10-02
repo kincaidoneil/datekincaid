@@ -1,4 +1,5 @@
-import { useNavigate } from "@tanstack/react-router"
+import { usePostHog } from "@posthog/react"
+import { useLocation, useNavigate } from "@tanstack/react-router"
 import { cva, type VariantProps } from "class-variance-authority"
 import { useAtomValue } from "jotai"
 import { HeartIcon, MessageCircleHeartIcon } from "lucide-react"
@@ -11,6 +12,7 @@ import {
   useVelocity,
   useSpring,
   useMotionValueEvent,
+  useReducedMotion,
   type Variants,
 } from "motion/react"
 import { useEffect, useState } from "react"
@@ -69,8 +71,12 @@ export function ActionBanner() {
 
   const { phone } = useQueryParams()
 
-  // One clock drives both buttons, so they take turns instead of competing
-  const flips = useFlipCount(shouldAnimate)
+  // One clock drives both buttons, so they take turns instead of competing.
+  // It pauses behind the bounty sheet and never runs with reduced motion.
+  const sheetOpen = useLocation({ select: (l) => l.pathname === "/bounty" })
+  const reducedMotion = useReducedMotion() ?? false
+  const cycling = shouldAnimate && !sheetOpen && !reducedMotion
+  const flips = useFlipCount(cycling)
 
   return (
     <motion.div
@@ -111,7 +117,10 @@ export function ActionBanner() {
             {phone ? (
               <TextMeButton phone={phone} />
             ) : (
-              <BountyButton showBounty={flips % 2 === 1} />
+              <BountyButton
+                showBounty={flips % 2 === 1}
+                shining={cycling && flips < MAX_FLIPS}
+              />
             )}
           </motion.div>
         </motion.div>
@@ -160,6 +169,9 @@ const FLIP_MS = 2600
 const SLOW_FLIP_MS = 6000
 const QUICK_FLIPS = 4
 
+/** Stops after about 35 seconds, back on "Refer a hot friend", so the page settles for reading. */
+const MAX_FLIPS = 8
+
 /** Lets the buttons sit for a beat after they slide in. */
 const FIRST_FLIP_MS = 3500
 
@@ -167,17 +179,15 @@ const FIRST_FLIP_MS = 3500
 function useFlipCount(active: boolean): number {
   const [flips, setFlips] = useState(0)
 
-  // Hold off until the banner has animated in, or the first switch happens offscreen.
+  // Hold off until the banner has animated in, or the first switch happens
+  // offscreen. Pausing just stops scheduling, so it resumes where it left off.
   useEffect(() => {
-    if (!active) return
-    let count = 0
-    let timer = setTimeout(function flip() {
-      count += 1
-      setFlips(count)
-      timer = setTimeout(flip, count < QUICK_FLIPS ? FLIP_MS : SLOW_FLIP_MS)
-    }, FIRST_FLIP_MS)
+    if (!active || flips >= MAX_FLIPS) return
+    const delay =
+      flips === 0 ? FIRST_FLIP_MS : flips < QUICK_FLIPS ? FLIP_MS : SLOW_FLIP_MS
+    const timer = setTimeout(() => setFlips(flips + 1), delay)
     return () => clearTimeout(timer)
-  }, [active])
+  }, [active, flips])
 
   return flips
 }
@@ -229,9 +239,9 @@ function DateButton({ replay }: { replay: number }) {
       variant="date"
       aria-label="Date?"
       onClick={() => openTallyForm(vip ? "vipApplication" : "application")}>
-      <HeartIcon className="animate-float absolute top-0 left-1 origin-center stroke-white/70 blur-[1.5px]" />
+      <HeartIcon className="absolute top-0 left-1 motion-safe:animate-float origin-center stroke-white/70 blur-[1.5px]" />
       <HeartIcon
-        className="animate-float absolute right-1 bottom-0 origin-center stroke-white/70 blur-[1.5px]"
+        className="absolute right-1 bottom-0 motion-safe:animate-float origin-center stroke-white/70 blur-[1.5px]"
         style={
           {
             "--float-direction": -1,
@@ -266,19 +276,39 @@ function DateButton({ replay }: { replay: number }) {
  * between the two halves. The $500 half gets a jiggle once it's typed out,
  * since that's the part that makes people tap.
  */
-function BountyButton({ showBounty }: { showBounty: boolean }) {
+function BountyButton({
+  showBounty,
+  shining,
+}: {
+  showBounty: boolean
+  shining: boolean
+}) {
   const navigate = useNavigate()
+  const posthog = usePostHog()
 
   return (
     <Button
       variant="secondary"
       aria-label="Refer a hot friend, get $500"
-      onClick={() => void navigate({ to: "/bounty", resetScroll: false })}
-      animate={showBounty ? { rotate: [0, -6, 5, -3, 0] } : {}}
-      transition={{ duration: 0.6, delay: 0.9 }}>
+      onClick={() => {
+        posthog.capture("bounty_button_clicked")
+        void navigate({ to: "/bounty", resetScroll: false })
+      }}
+      // The wiggle's delay lives on the target, or it would also delay the tap feedback
+      animate={
+        showBounty
+          ? {
+              rotate: [0, -6, 5, -3, 0],
+              transition: { duration: 0.6, delay: 0.9 },
+            }
+          : {}
+      }>
       <span
         aria-hidden
-        className="motion-safe:animate-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-linear-to-r from-transparent via-white/45 to-transparent"
+        className={twMerge(
+          "pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-linear-to-r from-transparent via-white/45 to-transparent",
+          shining && "motion-safe:animate-shine",
+        )}
       />
       <AnimatePresence mode="wait" initial={false}>
         {showBounty ? (

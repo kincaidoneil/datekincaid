@@ -197,7 +197,8 @@ export function AnalyticsProvider({ children }: React.PropsWithChildren) {
     const newUrl = newSearch
       ? `${window.location.pathname}?${newSearch}`
       : window.location.pathname
-    window.history.replaceState({}, "", newUrl)
+    // Keep the router's state on this entry, which tracks whether Back stays in the app
+    window.history.replaceState(window.history.state, "", newUrl)
 
     const store = getDefaultStore()
     store.set(queryParamsAtom, params)

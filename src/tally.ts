@@ -8,6 +8,8 @@ interface TallyPopupOptions {
   layout?: "default" | "modal"
   width?: number
   hiddenFields?: Record<string, string>
+  onOpen?: () => void
+  onClose?: () => void
   onSubmit?: () => void
 }
 
@@ -27,6 +29,13 @@ const FORMS = {
 } as const
 
 export type TallyForm = keyof typeof FORMS
+
+let popupOpen = false
+
+/** Lets the bounty sheet ignore Escape while a Tally popup is on top of it. */
+export function isTallyPopupOpen(): boolean {
+  return popupOpen
+}
 
 /**
  * Opens a Tally form as a popup and records its submission in PostHog, which
@@ -53,6 +62,12 @@ export function useOpenTallyForm(): (form: TallyForm) => void {
         layout: "modal",
         width: 1000,
         hiddenFields,
+        onOpen: () => {
+          popupOpen = true
+        },
+        onClose: () => {
+          popupOpen = false
+        },
         onSubmit: () => posthog.capture(submitEvent, { form }),
       })
     },
