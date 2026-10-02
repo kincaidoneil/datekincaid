@@ -1,12 +1,16 @@
 import { usePostHog } from "@posthog/react"
 import { LinkIcon, XIcon } from "lucide-react"
-import { AnimatePresence, motion } from "motion/react"
+import { AnimatePresence, motion, useDragControls } from "motion/react"
 import { useEffect, useRef, useState } from "react"
 
 import { Prose } from "@/components/Prose"
 import BountyRules from "@/copy/bounty-rules.mdx"
 import { useShareReferralLink } from "@/hooks"
 import { useOpenTallyForm } from "@/tally"
+
+/** How far, or how fast, a downward swipe has to go to close the sheet. */
+const DISMISS_OFFSET_PX = 120
+const DISMISS_VELOCITY = 500
 
 /**
  * Not a native `<dialog>`: `showModal()` puts it in the top layer, above the
@@ -18,6 +22,7 @@ export function BountyModal({ onClosed }: { onClosed: () => void }) {
   const posthog = usePostHog()
   const openTallyForm = useOpenTallyForm()
   const share = useShareReferralLink()
+  const dragControls = useDragControls()
 
   useEffect(() => {
     posthog.capture("bounty_viewed")
@@ -62,9 +67,30 @@ export function BountyModal({ onClosed }: { onClosed: () => void }) {
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", stiffness: 300, damping: 32 }}
+            // Swipes start only from the handle, so scrolling the rules never drags the sheet
+            drag="y"
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 1 }}
+            onDragEnd={(_, { offset, velocity }) => {
+              if (
+                offset.y > DISMISS_OFFSET_PX ||
+                velocity.y > DISMISS_VELOCITY
+              ) {
+                setOpen(false)
+              }
+            }}
             // Hedvig's "ff" ligature renders as a gap, as in `Prose`
             style={{ fontVariantLigatures: "no-common-ligatures" }}
             className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-amber-50 px-3 pt-14 pb-10 sm:px-6 shadow-2xl outline-none sm:rounded-3xl">
+            <div
+              aria-hidden
+              onPointerDown={(event) => dragControls.start(event)}
+              className="absolute inset-x-0 top-0 h-14 cursor-grab touch-none active:cursor-grabbing sm:hidden">
+              <span className="mx-auto mt-3 block h-1.5 w-12 rounded-full bg-amber-900/20" />
+            </div>
+
             <button
               type="button"
               aria-label="Close"

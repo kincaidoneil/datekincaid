@@ -11,6 +11,7 @@ import {
   useVelocity,
   useSpring,
   useMotionValueEvent,
+  type Variants,
 } from "motion/react"
 import { useEffect, useState } from "react"
 import { twMerge } from "tailwind-merge"
@@ -216,7 +217,7 @@ const characterVariants = {
       scale: { type: "spring", stiffness: 600, damping: 14 },
     },
   },
-}
+} satisfies Variants
 
 /** "Date?" replays its letters each time `replay` changes. */
 function DateButton({ replay }: { replay: number }) {
