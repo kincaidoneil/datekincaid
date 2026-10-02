@@ -60,14 +60,20 @@ export function useShareReferralLink(): () => Promise<void> {
       toast("Copied link to clipboard!")
     }
 
-    if ("canShare" in navigator && !navigator.canShare(shareData)) {
+    // Desktop Firefox and some webviews have no share sheet at all.
+    const canShare =
+      "share" in navigator &&
+      (!("canShare" in navigator) || navigator.canShare(shareData))
+    if (!canShare) {
       await copyInstead()
       return
     }
 
-    if ("share" in navigator) {
-      void navigator.share(shareData).catch(copyInstead)
-    }
+    void navigator.share(shareData).catch((error: unknown) => {
+      // Closing the share sheet isn't a failure, so don't copy behind their back.
+      if (error instanceof DOMException && error.name === "AbortError") return
+      void copyInstead()
+    })
   }, [posthog])
 }
 
