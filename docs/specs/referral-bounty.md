@@ -22,9 +22,11 @@ Applications go to Tally, not PostHog. Part of this feature: open both Tally for
 ### What success looks like
 
 - Nominations per month (new, so anything above zero)
-- Refer button click rate
-- Shares per visitor
-- Applications per visitor, from Tally
+- Refer button click rate (`bounty_button_clicked`)
+- Shares per visitor (`referral_shared`, which fires only once a share or copy succeeds)
+- Applications per visitor, from Tally. Compare before and after launch: this is the guardrail for whether the $500 button puts off women who'd otherwise apply.
+
+The real outcome, whether a nominee replied and whether a date happened, lives in Kincaid's DMs. Keep a private tally of nominations contacted, replies, and dates.
 
 ## How it works
 
@@ -34,27 +36,27 @@ The "Refer a hot friend" button changes to show the offer. The text is too long 
 
 `/bounty` shows the profile with a bounty modal open on top. The link is shareable, and closing the modal lands on the profile. This is one new route file plus a catch-all rewrite in `vercel.json`, which deep links need. Link previews stay the site's default for now. The modal contains:
 
-- The headline, THE OFFICIAL DATEKINCAID.COM REFERRAL PROGRAM, in Leap like the Date button
-- The rules in one short paragraph of plain English
+- The heading "The official DATEKINCAID.COM referral program", with the domain in Leap and "DATE" in the Date button's gradient
+- The pitch: "If you refer a friend and we date for six months, I'll pay you $500. This is a real, legally binding offer. Official Rules apply."
 - **Nominate a friend**: opens a Tally form, like the Date button does
-- **Share the site**: the existing referral share
+- **Or just copy and share the link**: shares the profile, for a friend who'd rather send it than fill out the form
 - The Official Rules, in full, below the fold. Long-form copy goes in `src/copy/bounty-rules.mdx`, like the other copy.
 
 ### The nomination form
 
 A new Tally form, separate from the application. Fields:
 
-- Your name, and a way to reach you (phone, email, or Instagram).
-- Their name, and their Instagram or phone number.
+- About you: your name, and a way to reach you (phone, email, or Instagram).
+- About your friend: their name, and their Instagram or phone number.
 - Anything Kincaid should know. Optional.
 
-The submit button reads: "By submitting, you confirm you and your friend are both 18+ and agree to the Official Rules." No checkbox. Kincaid asks for payment details only if a payout is due.
-
-Tally records a submission timestamp, which settles who nominated someone first.
+Above the button: "By submitting, you confirm you and your friend are both 18+, and you agree to the Official Rules." The nominator agrees to the rules; they can't agree on their friend's behalf. No checkbox. Kincaid asks for payment details only if a payout is due.
 
 ### Contacting the nominee
 
 The nominator is responsible for the nominee's consent. Most of the time the nominee will know, since the nominator had to hand over their contact info. Kincaid can message a nominee cold.
+
+Before messaging anyone, Kincaid checks whether he knows and trusts the nominator, and what PostHog shows about them (each nomination carries their ref code). If a nomination looks like a prank or a stranger collecting handles, he skips it. The rules already let him stay silent.
 
 The first message always names the nominator. A message that says who sent it reads as a friend's setup. One that doesn't reads as a stranger who found your Instagram. For that reason the form has no anonymous option.
 
@@ -74,12 +76,21 @@ The confirmation screen says thanks. That's it.
 
 ### Who counts as a referrer
 
-Anyone who submits a nomination, plus whoever sent an applicant the site. There's no new form field. If Kincaid ends up dating an applicant, he asks them who sent it. We didn't use ref-link tracking: ref codes live in `localStorage`, so they break when someone switches browsers, for example from Instagram's in-app browser to Safari.
+Anyone who submits a nomination, plus whoever sent an applicant the site. There's no new form field. The referral has to happen during the program: the nomination, or the applicant's Date-form submission.
+
+The person Kincaid ends up with decides who introduced them, for every claim. That keeps credit with whoever actually made the introduction, and it stops "sniping": someone who sees Kincaid talking to a woman and nominates her that night gets nothing unless she credits them. If she can't say, the earliest nomination wins. A stranger, such as a professional matchmaker, only gets paid if she credits them.
+
+We didn't use ref-link tracking for payout: ref codes live in `localStorage`, so they break when someone switches browsers, for example from Instagram's in-app browser to Safari. PostHog is supporting evidence, not a requirement.
+
+### Open: the $500 on the main button
+
+Reviewers worried that a woman deciding whether to apply sees a glowing "$500" next to "Date?" and reads it as transactional. Undecided. It ships as is, and applications per visitor before and after launch decide whether to tone it down or reframe it ("Set me up / $500 if it works").
 
 ### Still to fill in
 
 - [ ] Set up Cloudflare email forwarding for hi@datekincaid.com
-- [ ] Launch date, which sets the 12-month end date and the claim deadline
+- [ ] Launch date, which fills `[start date]`, `[end date]`, and the signature `[date]` in the rules
+- [ ] Close the Tally nomination form on the end date
 
 ## Precedents
 
@@ -131,12 +142,18 @@ Every New York contract carries an implied duty of good faith (_Dalton v. ETS_, 
 
 ### Marriage brokerage: low risk, but unsettled
 
-New York still treats marriage brokerage contracts as void (_Duval v. Wellman_, 1891, reaffirmed in _State v. Leifer_, 1976). I found no case applying the rule to dating. The arguments against it applying here: the condition is a relationship, not a marriage; the referrer is a friend, not someone in the business; and New York regulates paid dating services in GBL §394-c instead of banning them. If a court did apply it, the referrer couldn't sue, but Kincaid could still pay.
+New York still treats marriage brokerage contracts as void. In _Duval v. Wellman_ (1891), a widow who paid a "matrimonial bureau" to find her a husband got her money back. _Crawford v. Russell_ (1872) is the closest case to this one: a woman privately promised a non-professional $2,000 for helping her marry, and the court refused to enforce it. So the rule has reached one-off deals between individuals, but every case turned on marriage. No New York case applies it to dating, and none since 1976 relies on it.
+
+_State v. Leifer_ (1976) is easy to misread. A dating business charged more than GBL §394-c allowed and added a fee if a marriage resulted. It argued the dating-service law didn't cover marriage brokers. The court's "no distinction whatsoever between… 'dating' and… 'marriage'" brought marriage brokers under §394-c; it didn't make dating introductions void. It struck only the marriage-contingent fee.
+
+In every case, voidness lets the payer refuse or recover. Nothing penalizes the payer, so the risk sits with whoever claims the $500.
 
 What this means for the rules:
 
-- **Nothing depends on engagement or marriage.** That drops the "early trigger" for getting engaged that Keeper's contract has.
-- **Professional matchmakers can claim.** A matchmaker's claim is the one a court would be most likely to void as brokerage. That risk falls on the matchmaker, not Kincaid, so there's no reason to exclude them.
+- **Nothing depends on engagement or marriage.**
+- **The rules say it isn't a matchmaking or social referral service, nobody pays to take part, and the referrer isn't Kincaid's client.** That keeps the offer clearly outside §394-c, which covers "any service for a fee providing matching of members… for the purpose of dating or general social contact."
+- **Professional matchmakers can claim.** A court would be most likely to void their claim, which only hurts them. Since the partner decides who introduced them, a matchmaker only gets paid if she credits them.
+- **Keep the partner and sex out of it.** The partner is never paid, and the condition is a relationship, not sexual conduct. That keeps the offer nowhere near the promoting-prostitution statutes (Penal Law Art. 230).
 
 ### What doesn't apply
 
@@ -156,7 +173,9 @@ Two real limits:
 
 ### Disputes
 
-The offeror sets the terms of a reward. In _Chambers v. Ogle_ (Ark. 1915), the terms didn't say who won, and the court split the reward among several claimants. So the rules need a tiebreaker. The earliest valid referral wins. If the record is unclear, the nominee's account of who introduced them decides. Failing that, Kincaid decides in good faith.
+The offeror sets the terms of a reward. In _Chambers v. Ogle_ (Ark. 1915), the terms didn't say who won, and the court split the reward among several claimants. So the rules need a tiebreaker: the partner says who introduced them, then the earliest nomination, then Kincaid's good-faith decision.
+
+The rules dropped "if it's unclear whether we qualify, I'll resolve the doubt in your favor." With two rival claimants, each could invoke it, and it conflicted with the tiebreaker. The promise not to delay, hide, or end a relationship to avoid paying stays, alongside an explicit statement that nobody owes anyone a relationship.
 
 A $500 claim goes to NYC small claims court, which takes claims up to $10,000. A clause choosing New York law and Kings County courts is presumptively valid (_Brooke Group v. JCH Syndicate_, 1996). Skip arbitration.
 
@@ -164,28 +183,6 @@ A $500 claim goes to NYC small claims court, which takes claims up to $10,000. A
 
 Referrers and nominees must be 18+. A minor can void a contract, but the adult can't.
 
-## Draft Official Rules
+## Official Rules
 
-Placeholders are in brackets. The plain tone is deliberate. The jokes go everywhere else on the page.
-
-> **The Official datekincaid.com Referral Program: Official Rules**
->
-> This is a real, legally binding offer from me, Kincaid O'Neil, of Brooklyn, New York. I mean it. Questions go to hi@datekincaid.com.
->
-> 1. **The offer.** If you refer someone to me and we end up in a Qualifying Relationship, I will pay you $500. I pay once per relationship. I never pay the person you referred.
-> 2. **How to refer.** Submit the nomination form at datekincaid.com/bounty between [start date] and [end date]. You also count as the referrer if you sent someone this site, they apply through the Date form, and they later tell me you're the one who sent it. Submitting a complete referral is all you have to do. Nothing that happens after that is your responsibility.
-> 3. **Qualifying Relationship.** You earn the bounty when all of the following are true:
->    - The person you referred and I have both agreed we are in an exclusive romantic relationship. Day 1 is the day we both agreed to that. If we never named a day, Day 1 is the first day either of us called the other a partner, boyfriend, or girlfriend.
->    - We have stayed together, without breaking up, for 183 consecutive days starting on Day 1. If we break up and get back together, the count starts over.
->    - Day 1 is within 12 months after your referral.
->    - I won't delay, hide, or end a relationship to avoid paying you. If it's unclear whether we qualify, I'll resolve the doubt in your favor.
-> 4. **Who gets paid.** The first valid referral of a person wins, by the time I received it. If the record doesn't settle it, the account of the person you referred decides. If that doesn't settle it either, I'll decide in good faith, and my decision is final. I don't split the bounty. A referral doesn't count if, before you referred them, the person and I had already been romantically involved in any way, or I had asked them out.
-> 5. **Eligibility.** You and the person you refer must both be 18 or older. You can't refer yourself, and the person referred can't claim the bounty.
-> 6. **No purchase.** No one pays anything, ever. This isn't a contest, lottery, or sweepstakes.
-> 7. **Contacting the person you refer.** Only refer someone who'd be glad to hear from me. If I'm interested, I'll message them once and tell them you referred me. If they don't reply, or they say no, I won't contact them again. I'll never sell or share their information.
-> 8. **Payment.** I'll pay within 30 days after day 183, by Venmo, PayPal, or bank transfer. You must claim by [outer date]. You're responsible for any taxes on it.
-> 9. **No marriage strings.** The bounty is a thank-you for an introduction. It never depends on an engagement or a marriage. No one is paid to persuade anyone to date me.
-> 10. **Changes.** I can end or change this program at any time by updating this page. A change applies only to referrals submitted after I post it. Referrals submitted earlier keep the terms that were in effect when they were submitted.
-> 11. **Law.** New York law governs these rules. Disputes go to the courts of Kings County, New York, including small claims court.
->
-> Kincaid O'Neil, [date]
+The rules live in `src/copy/bounty-rules.mdx`, which the site renders. That file is the only copy, so the spec can't drift from what visitors see.
