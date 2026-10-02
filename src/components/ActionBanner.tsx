@@ -205,9 +205,17 @@ const amountVariants = {
   exit: wordVariants.exit,
 }
 
+/** Each character pops in oversized and springs down to size as it's typed. */
 const characterVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0 } },
+  hidden: { opacity: 0, scale: 1.6 },
+  visible: {
+    opacity: 1,
+    scale: 1,
+    transition: {
+      opacity: { duration: 0 },
+      scale: { type: "spring", stiffness: 600, damping: 14 },
+    },
+  },
 }
 
 /** "Date?" replays its letters each time `replay` changes. */
@@ -288,7 +296,10 @@ function BountyButton({ showBounty }: { showBounty: boolean }) {
               variants={amountVariants}
               className="font-leap text-[1.75rem] tracking-wider text-yellow-100 [text-shadow:0_0_12px_rgb(254_240_138/0.8)]">
               {Array.from("$500", (character, index) => (
-                <motion.span key={index} variants={characterVariants}>
+                <motion.span
+                  key={index}
+                  variants={characterVariants}
+                  className="inline-block origin-bottom">
                   {character}
                 </motion.span>
               ))}
