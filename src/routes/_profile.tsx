@@ -1,5 +1,5 @@
 import { MDXProvider } from "@mdx-js/react"
-import { createFileRoute } from "@tanstack/react-router"
+import { Outlet, createFileRoute } from "@tanstack/react-router"
 import {
   Cake,
   Ruler,
@@ -34,8 +34,9 @@ import LookingForCopy from "@/copy/looking-for.mdx"
 import ValuesCopy from "@/copy/values.mdx"
 import WhyCopy from "@/copy/why.mdx"
 
-export const Route = createFileRoute("/")({
-  component: Home,
+/** The profile stays mounted under its child routes, so `/bounty` opens over it. */
+export const Route = createFileRoute("/_profile")({
+  component: Profile,
   head: () => ({
     scripts: [
       {
@@ -46,7 +47,7 @@ export const Route = createFileRoute("/")({
   }),
 })
 
-function Home() {
+function Profile() {
   useLayoutEffect(() => {
     const lightbox = new PhotoSwipeLightbox({
       gallery: "body",
@@ -200,6 +201,8 @@ function Home() {
               </section>
             </Prose>
           </main>
+
+          <Outlet />
         </MotionConfig>
       </AnalyticsProvider>
     </MDXProvider>

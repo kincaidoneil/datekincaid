@@ -1,7 +1,9 @@
+import { useNavigate } from "@tanstack/react-router"
 import { cva, type VariantProps } from "class-variance-authority"
 import { useAtomValue } from "jotai"
 import { HeartIcon, MessageCircleHeartIcon } from "lucide-react"
 import {
+  AnimatePresence,
   motion,
   stagger,
   useScroll,
@@ -10,15 +12,11 @@ import {
   useSpring,
   useMotionValueEvent,
 } from "motion/react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { twMerge } from "tailwind-merge"
 
-import {
-  useDebounce,
-  useFontsReady,
-  useQueryParams,
-  useShareReferralLink,
-} from "@/hooks"
+import { useDebounce, useFontsReady, useQueryParams } from "@/hooks"
+import { useOpenTallyForm } from "@/tally"
 import { typingAnimationsCompleteAtom } from "@/utils"
 
 const childVariants = {
@@ -106,7 +104,7 @@ export function ActionBanner() {
 
         <motion.div variants={childVariants}>
           <motion.div style={{ y: y2 }}>
-            {phone ? <TextMeButton phone={phone} /> : <ReferButton />}
+            {phone ? <TextMeButton phone={phone} /> : <BountyButton />}
           </motion.div>
         </motion.div>
       </div>
@@ -147,15 +145,12 @@ function Button({
 
 function DateButton() {
   const { vip } = useQueryParams()
-  const tallyFormId = vip ? "3NPp5l" : "wM5APk"
+  const openTallyForm = useOpenTallyForm()
 
   return (
     <Button
       variant="date"
-      data-tally-width="1000"
-      data-tally-height="1000"
-      data-tally-layout="modal"
-      data-tally-open={tallyFormId}>
+      onClick={() => openTallyForm(vip ? "vipApplication" : "application")}>
       <HeartIcon className="animate-float absolute top-0 left-1 origin-center stroke-white/70 blur-[1.5px]" />
       <HeartIcon
         className="animate-float absolute right-1 bottom-0 origin-center stroke-white/70 blur-[1.5px]"
@@ -170,14 +165,71 @@ function DateButton() {
   )
 }
 
-function ReferButton() {
-  const share = useShareReferralLink()
+/** How long each label shows before the button flips to the other one. */
+const BOUNTY_FLIP_MS = 2600
+
+const flipVariants = {
+  enter: { y: "110%", rotateX: -70, opacity: 0 },
+  center: { y: "0%", rotateX: 0, opacity: 1 },
+  exit: { y: "-110%", rotateX: 70, opacity: 0 },
+}
+
+/**
+ * "Refer a hot friend, get $500" doesn't fit on the button, so it flips
+ * between the two halves. The $500 half gets a jiggle, since that's the part
+ * that makes people tap.
+ */
+function BountyButton() {
+  const navigate = useNavigate()
+  const [showBounty, setShowBounty] = useState(false)
+
+  useEffect(() => {
+    const interval = setInterval(
+      () => setShowBounty((shown) => !shown),
+      BOUNTY_FLIP_MS,
+    )
+    return () => clearInterval(interval)
+  }, [])
+
   return (
-    <Button variant="secondary" onClick={share}>
-      <span>
-        Refer a <br />
-        <span className="text-orange-200">hot</span> friend
-      </span>
+    <Button
+      variant="secondary"
+      aria-label="Refer a hot friend, get $500"
+      onClick={() => void navigate({ to: "/bounty", resetScroll: false })}
+      animate={
+        showBounty ? { rotate: [0, -6, 5, -3, 0], scale: [1, 1.08, 1] } : {}
+      }
+      transition={{ duration: 0.6, delay: 0.15 }}
+      className="perspective-[400px]">
+      <span
+        aria-hidden
+        className="motion-safe:animate-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-linear-to-r from-transparent via-white/45 to-transparent"
+      />
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          aria-hidden
+          key={showBounty ? "bounty" : "refer"}
+          variants={flipVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{ type: "spring", stiffness: 260, damping: 20 }}
+          className="block">
+          {showBounty ? (
+            <span className="flex items-baseline justify-center gap-1">
+              <span className="text-base">Get</span>
+              <span className="font-leap text-[1.75rem] tracking-wider text-yellow-100 [text-shadow:0_0_12px_rgb(254_240_138/0.8)]">
+                $500
+              </span>
+            </span>
+          ) : (
+            <span>
+              Refer a <br />
+              <span className="text-orange-200">hot</span> friend
+            </span>
+          )}
+        </motion.span>
+      </AnimatePresence>
     </Button>
   )
 }
