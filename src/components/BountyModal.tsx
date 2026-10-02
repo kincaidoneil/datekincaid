@@ -24,6 +24,14 @@ export function BountyModal({ onClosed }: { onClosed: () => void }) {
   const share = useShareReferralLink()
   const dragControls = useDragControls()
 
+  // `y: "100%"` is the panel's own height, which only clears the screen when
+  // the panel sits on the bottom edge. Wider screens center it, so it fades.
+  const [hidden] = useState(() =>
+    window.matchMedia("(min-width: 40rem)").matches
+      ? { opacity: 0, y: 24, scale: 0.96 }
+      : { opacity: 1, y: "100%", scale: 1 },
+  )
+
   useEffect(() => {
     posthog.capture("bounty_viewed")
   }, [posthog])
@@ -63,9 +71,9 @@ export function BountyModal({ onClosed }: { onClosed: () => void }) {
             aria-modal="true"
             aria-labelledby="bounty-title"
             tabIndex={-1}
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
+            initial={hidden}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={hidden}
             transition={{ type: "spring", stiffness: 300, damping: 32 }}
             // Swipes start only from the handle, so scrolling the rules never drags the sheet
             drag="y"
