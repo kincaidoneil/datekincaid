@@ -41,13 +41,9 @@ export function useDebounce<T>(value: T, delay: number): T {
 export function useShareReferralLink(): () => Promise<void> {
   const posthog = usePostHog()
   return useCallback(async () => {
-    triggerConfetti()
-
     const refCode = getRefCode()
     const url = new URL("https://datekincaid.com")
     url.searchParams.set(REF_PARAM, refCode)
-
-    posthog.capture("referral_shared", { ref_code: refCode })
 
     const shareData: ShareData = {
       title: "Date Kincaid",
@@ -55,19 +51,43 @@ export function useShareReferralLink(): () => Promise<void> {
       url: url.toString(),
     }
 
-    const copyInstead = async () => {
-      await navigator.clipboard.writeText(url.toString())
-      toast("Copied link to clipboard!")
+    // Celebrate and count only once the link actually went somewhere
+    const succeeded = (method: "share" | "copy") => {
+      triggerConfetti()
+      posthog.capture("referral_shared", { ref_code: refCode, method })
     }
 
-    if ("canShare" in navigator && !navigator.canShare(shareData)) {
+    const copyInstead = async () => {
+      try {
+        await navigator.clipboard.writeText(url.toString())
+        succeeded("copy")
+        toast("Copied link to clipboard!")
+      } catch {
+        // Some webviews block the clipboard, so hand over the link to copy by hand
+        toast("Copy this link:", {
+          description: url.toString(),
+          duration: 15000,
+        })
+      }
+    }
+
+    // Desktop Firefox and some webviews have no share sheet at all.
+    const canShare =
+      "share" in navigator &&
+      (!("canShare" in navigator) || navigator.canShare(shareData))
+    if (!canShare) {
       await copyInstead()
       return
     }
 
-    if ("share" in navigator) {
-      void navigator.share(shareData).catch(copyInstead)
-    }
+    void navigator.share(shareData).then(
+      () => succeeded("share"),
+      (error: unknown) => {
+        // Closing the share sheet isn't a failure, so don't copy behind their back.
+        if (error instanceof DOMException && error.name === "AbortError") return
+        void copyInstead()
+      },
+    )
   }, [posthog])
 }
 
@@ -75,6 +95,7 @@ function fire(particleRatio: number, opts: confetti.Options) {
   confetti({
     origin: { y: 0.7 },
     zIndex: 9999,
+    disableForReducedMotion: true,
     ...opts,
     particleCount: Math.floor(200 * particleRatio),
   })

@@ -1,7 +1,10 @@
+import { usePostHog } from "@posthog/react"
+import { useLocation, useNavigate } from "@tanstack/react-router"
 import { cva, type VariantProps } from "class-variance-authority"
 import { useAtomValue } from "jotai"
 import { HeartIcon, MessageCircleHeartIcon } from "lucide-react"
 import {
+  AnimatePresence,
   motion,
   stagger,
   useScroll,
@@ -9,16 +12,13 @@ import {
   useVelocity,
   useSpring,
   useMotionValueEvent,
+  useReducedMotion,
 } from "motion/react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { twMerge } from "tailwind-merge"
 
-import {
-  useDebounce,
-  useFontsReady,
-  useQueryParams,
-  useShareReferralLink,
-} from "@/hooks"
+import { useDebounce, useFontsReady, useQueryParams } from "@/hooks"
+import { useOpenTallyForm } from "@/tally"
 import { typingAnimationsCompleteAtom } from "@/utils"
 
 const childVariants = {
@@ -70,6 +70,13 @@ export function ActionBanner() {
 
   const { phone } = useQueryParams()
 
+  // One clock drives both buttons, so they take turns instead of competing.
+  // It pauses behind the bounty sheet and never runs with reduced motion.
+  const sheetOpen = useLocation({ select: (l) => l.pathname === "/bounty" })
+  const reducedMotion = useReducedMotion() ?? false
+  const cycling = shouldAnimate && !sheetOpen && !reducedMotion
+  const flips = useFlipCount(cycling)
+
   return (
     <motion.div
       initial="hidden"
@@ -100,13 +107,17 @@ export function ActionBanner() {
       <div className="relative z-30 flex flex-row items-end justify-center gap-6">
         <motion.div variants={childVariants}>
           <motion.div style={{ y: y1 }}>
-            <DateButton />
+            <DateButton replay={Math.floor(flips / 2)} />
           </motion.div>
         </motion.div>
 
         <motion.div variants={childVariants}>
           <motion.div style={{ y: y2 }}>
-            {phone ? <TextMeButton phone={phone} /> : <ReferButton />}
+            {phone ? (
+              <TextMeButton phone={phone} />
+            ) : (
+              <BountyButton showBounty={flips % 2 === 1} />
+            )}
           </motion.div>
         </motion.div>
       </div>
@@ -145,39 +156,151 @@ function Button({
   )
 }
 
-function DateButton() {
+/**
+ * How long each label shows before the buttons animate again. It starts quick
+ * to catch the eye, then slows down so it doesn't distract from reading the
+ * page.
+ */
+const FLIP_MS = 2600
+const SLOW_FLIP_MS = 6000
+const QUICK_FLIPS = 4
+
+/** Stops after about 35 seconds, back on "Set up a friend", so the page settles for reading. */
+const MAX_FLIPS = 8
+
+/** Lets the buttons sit for a beat after they slide in. */
+const FIRST_FLIP_MS = 3500
+
+/** Counts how many times the labels have switched since the banner appeared. */
+function useFlipCount(active: boolean): number {
+  const [flips, setFlips] = useState(0)
+
+  // Hold off until the banner has animated in, or the first switch happens
+  // offscreen. Pausing just stops scheduling, so it resumes where it left off.
+  useEffect(() => {
+    if (!active || flips >= MAX_FLIPS) return
+    const delay =
+      flips === 0 ? FIRST_FLIP_MS : flips < QUICK_FLIPS ? FLIP_MS : SLOW_FLIP_MS
+    const timer = setTimeout(() => setFlips(flips + 1), delay)
+    return () => clearTimeout(timer)
+  }, [active, flips])
+
+  return flips
+}
+
+/** Each word or letter enters from the right and leaves to the left, a little after the one before it. */
+const wordVariants = {
+  hidden: { opacity: 0, x: 14 },
+  visible: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: -14 },
+}
+
+const labelVariants = {
+  visible: { transition: { staggerChildren: 0.08 } },
+  exit: { transition: { staggerChildren: 0.05 } },
+}
+
+/** Waits for the Refer button to finish its own switch before "Date?" replays. */
+const dateVariants = {
+  visible: { transition: { staggerChildren: 0.06 } },
+  exit: { transition: { staggerChildren: 0.04, delayChildren: 0.8 } },
+}
+
+/** "Date?" replays its letters each time `replay` changes. */
+function DateButton({ replay }: { replay: number }) {
   const { vip } = useQueryParams()
-  const tallyFormId = vip ? "3NPp5l" : "wM5APk"
+  const openTallyForm = useOpenTallyForm()
 
   return (
     <Button
       variant="date"
-      data-tally-width="1000"
-      data-tally-height="1000"
-      data-tally-layout="modal"
-      data-tally-open={tallyFormId}>
-      <HeartIcon className="animate-float absolute top-0 left-1 origin-center stroke-white/70 blur-[1.5px]" />
+      aria-label="Date?"
+      onClick={() => openTallyForm(vip ? "vipApplication" : "application")}>
+      <HeartIcon className="absolute top-0 left-1 motion-safe:animate-float origin-center stroke-white/70 blur-[1.5px]" />
       <HeartIcon
-        className="animate-float absolute right-1 bottom-0 origin-center stroke-white/70 blur-[1.5px]"
+        className="absolute right-1 bottom-0 motion-safe:animate-float origin-center stroke-white/70 blur-[1.5px]"
         style={
           {
             "--float-direction": -1,
           } as React.CSSProperties
         }
       />
-      <div className="-mr-1.5">Date?</div>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          aria-hidden
+          key={replay}
+          variants={dateVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="-mr-1.5">
+          {Array.from("Date?", (letter, index) => (
+            <motion.span
+              key={index}
+              variants={wordVariants}
+              className="inline-block">
+              {letter}
+            </motion.span>
+          ))}
+        </motion.div>
+      </AnimatePresence>
     </Button>
   )
 }
 
-function ReferButton() {
-  const share = useShareReferralLink()
+/**
+ * "Set up a friend, get $500" doesn't fit on the button, so it alternates
+ * between the two halves.
+ */
+function BountyButton({ showBounty }: { showBounty: boolean }) {
+  const navigate = useNavigate()
+  const posthog = usePostHog()
+
   return (
-    <Button variant="secondary" onClick={share}>
-      <span>
-        Refer a <br />
-        <span className="text-orange-200">hot</span> friend
-      </span>
+    <Button
+      variant="secondary"
+      aria-label="Set up a friend, get $500"
+      onClick={() => {
+        posthog.capture("bounty_button_clicked")
+        void navigate({ to: "/bounty", resetScroll: false })
+      }}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          aria-hidden
+          key={showBounty ? "bounty" : "setup"}
+          variants={labelVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="block">
+          {showBounty ? (
+            <>
+              <motion.span variants={wordVariants} className="inline-block">
+                Get
+              </motion.span>{" "}
+              <motion.span variants={wordVariants} className="inline-block">
+                $500
+              </motion.span>
+            </>
+          ) : (
+            <>
+              <motion.span variants={wordVariants} className="inline-block">
+                Set
+              </motion.span>{" "}
+              <motion.span variants={wordVariants} className="inline-block">
+                up
+              </motion.span>
+              <br />
+              <motion.span variants={wordVariants} className="inline-block">
+                a
+              </motion.span>{" "}
+              <motion.span variants={wordVariants} className="inline-block">
+                friend
+              </motion.span>
+            </>
+          )}
+        </motion.span>
+      </AnimatePresence>
     </Button>
   )
 }

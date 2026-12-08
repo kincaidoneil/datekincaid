@@ -21,6 +21,10 @@
     {
       "source": "/p/:path(.*)",
       "destination": "https://us.i.posthog.com/:path"
+    },
+    {
+      "source": "/bounty",
+      "destination": "/index.html"
     }
   ],
   "outputDirectory": "dist",
