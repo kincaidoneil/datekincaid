@@ -9,7 +9,7 @@ Anyone can nominate a friend to date Kincaid. If Kincaid and that friend are sti
 The program is meant to fix two things:
 
 1. **People who are interested but never apply.** Applying to a stranger's dating site means risking rejection under your own name. When a friend nominates you, the friend took that risk, and you can say "my friend did this" if it goes nowhere.
-2. **Few people click the buttons.** Most visitors never click "Date?" or "Refer a hot friend". A $500 offer gives them a reason to.
+2. **Few people click the buttons.** Most visitors never click "Date?" or the referral button. A $500 offer gives them a reason to.
 
 The bounty only pays when it works, so it also pushes nominators to be realistic. A friend who knows your type and wants $500 will think about who you'd actually be attracted to. A friend doing a favor sends whoever is single.
 
@@ -32,7 +32,7 @@ The real outcome, whether a nominee replied and whether a date happened, lives i
 
 ### Entry points
 
-The "Refer a hot friend" button changes to show the offer. The text is too long for the 9rem button, so it alternates between "Refer a hot friend" and "Get $500". Tapping it opens `/bounty` instead of sharing right away. Sharing moves to a button in the modal.
+The referral button now reads "Set up a friend" and alternates with "Get $500", since both don't fit on the 9rem button. "$500" is set in the same sans-serif as the rest of the label, with no shine, glow or wiggle, so it doesn't compete with "Date?". Tapping it opens `/bounty` instead of sharing right away. Sharing moves to a button in the modal.
 
 `/bounty` shows the profile with a bounty modal open on top. The link is shareable, and closing the modal lands on the profile. This is one new route file plus a catch-all rewrite in `vercel.json`, which deep links need. Link previews stay the site's default for now. The modal contains:
 

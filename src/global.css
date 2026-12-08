@@ -46,18 +46,6 @@ body {
   --font-serif: "Hedvig Letters Serif Variable", "Garamond", serif;
   --font-leap: "Leap", serif;
 
-  /* A highlight that sweeps across a button, then rests before the next pass */
-  --animate-shine: 2.6s ease-in-out infinite shine;
-  @keyframes shine {
-    0% {
-      transform: translateX(0) skewX(-12deg);
-    }
-    45%,
-    100% {
-      transform: translateX(450%) skewX(-12deg);
-    }
-  }
-
   --float-direction: 1;
   --animate-float: 3s ease-in infinite float;
   @keyframes float {

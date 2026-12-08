@@ -13,7 +13,6 @@ import {
   useSpring,
   useMotionValueEvent,
   useReducedMotion,
-  type Variants,
 } from "motion/react"
 import { useEffect, useState } from "react"
 import { twMerge } from "tailwind-merge"
@@ -117,10 +116,7 @@ export function ActionBanner() {
             {phone ? (
               <TextMeButton phone={phone} />
             ) : (
-              <BountyButton
-                showBounty={flips % 2 === 1}
-                shining={cycling && flips < MAX_FLIPS}
-              />
+              <BountyButton showBounty={flips % 2 === 1} />
             )}
           </motion.div>
         </motion.div>
@@ -169,7 +165,7 @@ const FLIP_MS = 2600
 const SLOW_FLIP_MS = 6000
 const QUICK_FLIPS = 4
 
-/** Stops after about 35 seconds, back on "Refer a hot friend", so the page settles for reading. */
+/** Stops after about 35 seconds, back on "Set up a friend", so the page settles for reading. */
 const MAX_FLIPS = 8
 
 /** Lets the buttons sit for a beat after they slide in. */
@@ -209,25 +205,6 @@ const dateVariants = {
   visible: { transition: { staggerChildren: 0.06 } },
   exit: { transition: { staggerChildren: 0.04, delayChildren: 0.8 } },
 }
-
-/** "$500" types in one character at a time, after "Get" has landed. */
-const amountVariants = {
-  visible: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } },
-  exit: wordVariants.exit,
-}
-
-/** Each character pops in oversized and springs down to size as it's typed. */
-const characterVariants = {
-  hidden: { opacity: 0, scale: 1.6 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    transition: {
-      opacity: { duration: 0 },
-      scale: { type: "spring", stiffness: 600, damping: 14 },
-    },
-  },
-} satisfies Variants
 
 /** "Date?" replays its letters each time `replay` changes. */
 function DateButton({ replay }: { replay: number }) {
@@ -272,96 +249,57 @@ function DateButton({ replay }: { replay: number }) {
 }
 
 /**
- * "Refer a hot friend, get $500" doesn't fit on the button, so it alternates
- * between the two halves. The $500 half gets a jiggle once it's typed out,
- * since that's the part that makes people tap.
+ * "Set up a friend, get $500" doesn't fit on the button, so it alternates
+ * between the two halves.
  */
-function BountyButton({
-  showBounty,
-  shining,
-}: {
-  showBounty: boolean
-  shining: boolean
-}) {
+function BountyButton({ showBounty }: { showBounty: boolean }) {
   const navigate = useNavigate()
   const posthog = usePostHog()
 
   return (
     <Button
       variant="secondary"
-      aria-label="Refer a hot friend, get $500"
+      aria-label="Set up a friend, get $500"
       onClick={() => {
         posthog.capture("bounty_button_clicked")
         void navigate({ to: "/bounty", resetScroll: false })
-      }}
-      // The wiggle's delay lives on the target, or it would also delay the tap feedback
-      animate={
-        showBounty
-          ? {
-              rotate: [0, -6, 5, -3, 0],
-              transition: { duration: 0.6, delay: 0.9 },
-            }
-          : {}
-      }>
-      <span
-        aria-hidden
-        className={twMerge(
-          "pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-linear-to-r from-transparent via-white/45 to-transparent",
-          shining && "motion-safe:animate-shine",
-        )}
-      />
+      }}>
       <AnimatePresence mode="wait" initial={false}>
-        {showBounty ? (
-          <motion.span
-            aria-hidden
-            key="bounty"
-            variants={labelVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="flex flex-col items-start leading-none">
-            <motion.span variants={wordVariants} className="text-sm">
-              Get
-            </motion.span>
-            <motion.span
-              variants={amountVariants}
-              className="font-leap text-[1.75rem] tracking-wider text-yellow-100 [text-shadow:0_0_12px_rgb(254_240_138/0.8)]">
-              {Array.from("$500", (character, index) => (
-                <motion.span
-                  key={index}
-                  variants={characterVariants}
-                  className="inline-block origin-bottom">
-                  {character}
-                </motion.span>
-              ))}
-            </motion.span>
-          </motion.span>
-        ) : (
-          <motion.span
-            aria-hidden
-            key="refer"
-            variants={labelVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="block">
-            <motion.span variants={wordVariants} className="inline-block">
-              Refer
-            </motion.span>{" "}
-            <motion.span variants={wordVariants} className="inline-block">
-              a
-            </motion.span>
-            <br />
-            <motion.span
-              variants={wordVariants}
-              className="inline-block text-orange-200">
-              hot
-            </motion.span>{" "}
-            <motion.span variants={wordVariants} className="inline-block">
-              friend
-            </motion.span>
-          </motion.span>
-        )}
+        <motion.span
+          aria-hidden
+          key={showBounty ? "bounty" : "setup"}
+          variants={labelVariants}
+          initial="hidden"
+          animate="visible"
+          exit="exit"
+          className="block">
+          {showBounty ? (
+            <>
+              <motion.span variants={wordVariants} className="inline-block">
+                Get
+              </motion.span>{" "}
+              <motion.span variants={wordVariants} className="inline-block">
+                $500
+              </motion.span>
+            </>
+          ) : (
+            <>
+              <motion.span variants={wordVariants} className="inline-block">
+                Set
+              </motion.span>{" "}
+              <motion.span variants={wordVariants} className="inline-block">
+                up
+              </motion.span>
+              <br />
+              <motion.span variants={wordVariants} className="inline-block">
+                a
+              </motion.span>{" "}
+              <motion.span variants={wordVariants} className="inline-block">
+                friend
+              </motion.span>
+            </>
+          )}
+        </motion.span>
       </AnimatePresence>
     </Button>
   )
