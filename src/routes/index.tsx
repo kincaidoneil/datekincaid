@@ -1,4 +1,3 @@
-import { MDXProvider } from "@mdx-js/react"
 import { createFileRoute } from "@tanstack/react-router"
 import {
   Cake,
@@ -77,147 +76,145 @@ function Home() {
   }, [])
 
   return (
-    <MDXProvider components={{}}>
-      <AnalyticsProvider>
-        <MotionConfig reducedMotion="user">
-          <main className="mx-auto max-w-xl pt-8 pb-12 font-serif @2xs:pt-20">
-            <HeroImage />
+    <AnalyticsProvider>
+      <MotionConfig reducedMotion="user">
+        <main className="mx-auto max-w-xl pt-8 pb-12 font-serif @2xs:pt-20">
+          <HeroImage />
 
-            <Prose
-              Component="article"
-              className="relative z-10 bg-slate-50 px-5 pt-12">
-              {/* This contains the sticky CTA banner */}
+          <Prose
+            Component="article"
+            className="relative z-10 bg-slate-50 px-5 pt-12">
+            {/* This contains the sticky CTA banner */}
+            <section>
+              <Header />
+
+              <dl className="mb-8! grid grid-cols-2 gap-x-1 gap-y-1">
+                <Chip Icon={Cake} label="Age">
+                  28
+                </Chip>
+                <Chip Icon={Ruler} label="Height">
+                  <Tooltip content="who’s counting?">5' 8.75"</Tooltip>
+                </Chip>
+                <Chip Icon={MapPin} label="Lives in">
+                  Brooklyn, NY
+                </Chip>
+                <Chip Icon={House} label="Hometown">
+                  Minneapolis, MN
+                </Chip>
+                <Chip Icon={Baby} label="Wants children">
+                  In 5+ years
+                </Chip>
+                <Chip Icon={Landmark} label="Politics">
+                  Liberal
+                </Chip>
+                <Chip Icon={School} label="Education">
+                  Northeastern University
+                </Chip>
+                <Chip Icon={Briefcase} label="Work">
+                  <span>
+                    Exploring
+                    <br />
+                    Previously:{" "}
+                    <a
+                      href="https://gathers.social?utm_source=date_kincaid"
+                      target="_blank"
+                      rel="noopener">
+                      Gathers
+                    </a>
+                  </span>
+                </Chip>
+              </dl>
+
+              <section className="flex flex-col gap-4">
+                <FloatIntoView>
+                  <LightboxImage
+                    src={RunningDay.src}
+                    alt="Kincaid in motion, apparently smiling"
+                    width={RunningDay.width}
+                    height={RunningDay.height}
+                  />
+                </FloatIntoView>
+
+                <FloatIntoView.Group className="grid grid-cols-2 gap-4">
+                  <FloatIntoView.Item className="aspect-3/4">
+                    <LightboxImage
+                      src={RunningNight.src}
+                      alt="Man (shredded), running in the night (run club in Boston)"
+                      width={RunningNight.width}
+                      height={RunningNight.height}
+                      cover
+                    />
+                  </FloatIntoView.Item>
+
+                  <FloatIntoView.Item className="aspect-3/4">
+                    <LightboxImage
+                      src={RunningRain.src}
+                      alt="Kincaid finishing a grueling race"
+                      width={RunningRain.width}
+                      height={RunningRain.height}
+                      cover
+                    />
+                  </FloatIntoView.Item>
+                </FloatIntoView.Group>
+              </section>
+
+              <ValuesCopy />
+
               <section>
-                <Header />
-
-                <dl className="mb-8! grid grid-cols-2 gap-x-1 gap-y-1">
-                  <Chip Icon={Cake} label="Age">
-                    28
-                  </Chip>
-                  <Chip Icon={Ruler} label="Height">
-                    <Tooltip content="who’s counting?">5' 8.75"</Tooltip>
-                  </Chip>
-                  <Chip Icon={MapPin} label="Lives in">
-                    Brooklyn, NY
-                  </Chip>
-                  <Chip Icon={House} label="Hometown">
-                    Minneapolis, MN
-                  </Chip>
-                  <Chip Icon={Baby} label="Wants children">
-                    In 5+ years
-                  </Chip>
-                  <Chip Icon={Landmark} label="Politics">
-                    Liberal
-                  </Chip>
-                  <Chip Icon={School} label="Education">
-                    Northeastern University
-                  </Chip>
-                  <Chip Icon={Briefcase} label="Work">
-                    <span>
-                      Exploring
-                      <br />
-                      Previously:{" "}
-                      <a
-                        href="https://gathers.social?utm_source=date_kincaid"
-                        target="_blank"
-                        rel="noopener">
-                        Gathers
-                      </a>
-                    </span>
-                  </Chip>
-                </dl>
-
-                <section className="flex flex-col gap-4">
-                  <FloatIntoView>
+                <FloatIntoView.Group className="grid grid-cols-2 grid-rows-[repeat(2,min-content)] gap-4">
+                  <FloatIntoView.Item>
                     <LightboxImage
-                      src={RunningDay.src}
-                      alt="Kincaid in motion, apparently smiling"
-                      width={RunningDay.width}
-                      height={RunningDay.height}
+                      src={Fam.src}
+                      alt="Kincaid smiling with his sister and dad"
+                      width={Fam.width}
+                      height={Fam.height}
+                      cover
                     />
-                  </FloatIntoView>
+                  </FloatIntoView.Item>
 
-                  <FloatIntoView.Group className="grid grid-cols-2 gap-4">
-                    <FloatIntoView.Item className="aspect-3/4">
-                      <LightboxImage
-                        src={RunningNight.src}
-                        alt="Man (shredded), running in the night (run club in Boston)"
-                        width={RunningNight.width}
-                        height={RunningNight.height}
-                        cover
-                      />
-                    </FloatIntoView.Item>
-
-                    <FloatIntoView.Item className="aspect-3/4">
-                      <LightboxImage
-                        src={RunningRain.src}
-                        alt="Kincaid finishing a grueling race"
-                        width={RunningRain.width}
-                        height={RunningRain.height}
-                        cover
-                      />
-                    </FloatIntoView.Item>
-                  </FloatIntoView.Group>
-                </section>
-
-                <ValuesCopy />
-
-                <section>
-                  <FloatIntoView.Group className="grid grid-cols-2 grid-rows-[repeat(2,min-content)] gap-4">
-                    <FloatIntoView.Item>
-                      <LightboxImage
-                        src={Fam.src}
-                        alt="Kincaid smiling with his sister and dad"
-                        width={Fam.width}
-                        height={Fam.height}
-                        cover
-                      />
-                    </FloatIntoView.Item>
-
-                    <FloatIntoView.Item>
-                      <LightboxImage
-                        src={Chow.src}
-                        alt="Kincaid supporting a friend"
-                        width={Chow.width}
-                        height={Chow.height}
-                        cover
-                      />
-                    </FloatIntoView.Item>
-
-                    <FloatIntoView.Item className="col-span-full">
-                      <LightboxImage
-                        src={Melon.src}
-                        alt="Kincaid raising a melon"
-                        width={Melon.width}
-                        height={Melon.height}
-                      />
-                    </FloatIntoView.Item>
-                  </FloatIntoView.Group>
-
-                  <LookingForCopy />
-
-                  <FloatIntoView className="mt-8">
+                  <FloatIntoView.Item>
                     <LightboxImage
-                      src={Cat.src}
-                      alt="Kincaid in the wild"
-                      width={Cat.width}
-                      height={Cat.height}
+                      src={Chow.src}
+                      alt="Kincaid supporting a friend"
+                      width={Chow.width}
+                      height={Chow.height}
+                      cover
                     />
-                  </FloatIntoView>
-                </section>
+                  </FloatIntoView.Item>
 
-                <div className="h-8 w-full"></div>
+                  <FloatIntoView.Item className="col-span-full">
+                    <LightboxImage
+                      src={Melon.src}
+                      alt="Kincaid raising a melon"
+                      width={Melon.width}
+                      height={Melon.height}
+                    />
+                  </FloatIntoView.Item>
+                </FloatIntoView.Group>
 
-                <ActionBanner />
+                <LookingForCopy />
+
+                <FloatIntoView className="mt-8">
+                  <LightboxImage
+                    src={Cat.src}
+                    alt="Kincaid in the wild"
+                    width={Cat.width}
+                    height={Cat.height}
+                  />
+                </FloatIntoView>
               </section>
 
-              <section className="pt-64">
-                <WhyCopy />
-              </section>
-            </Prose>
-          </main>
-        </MotionConfig>
-      </AnalyticsProvider>
-    </MDXProvider>
+              <div className="h-8 w-full"></div>
+
+              <ActionBanner />
+            </section>
+
+            <section className="pt-64">
+              <WhyCopy />
+            </section>
+          </Prose>
+        </main>
+      </MotionConfig>
+    </AnalyticsProvider>
   )
 }
