@@ -25,7 +25,6 @@ export default defineConfig({
       rehypePlugins: [
         [rehypeExternalLinks, { target: "_blank", rel: ["noopener"] }],
       ],
-      providerImportSource: "@mdx-js/react",
     }),
     process.env.NODE_ENV === "development" && mkcert(),
   ],
