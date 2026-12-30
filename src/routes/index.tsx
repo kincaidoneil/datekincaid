@@ -30,6 +30,7 @@ import { Header } from "@/components/Header"
 import { HeroImage } from "@/components/HeroImage"
 import { LightboxImage } from "@/components/LightboxImage"
 import { Prose } from "@/components/Prose"
+import { Tooltip } from "@/components/Tooltip"
 import LookingForCopy from "@/copy/looking-for.mdx"
 import ValuesCopy from "@/copy/values.mdx"
 import WhyCopy from "@/copy/why.mdx"
@@ -54,6 +55,21 @@ function Home() {
       pswpModule: () => import("photoswipe"),
       showAnimationDuration: 250,
       hideAnimationDuration: 250,
+      padding: { top: 0, right: 0, bottom: 80, left: 0 }, // Room for the caption
+      bgOpacity: 1, // Keeps the page from showing through behind the caption
+    })
+    lightbox.on("uiRegister", () => {
+      lightbox.pswp?.ui?.registerElement({
+        name: "caption",
+        appendTo: "root",
+        className:
+          "pswp__caption pswp__hide-on-close absolute inset-x-0 bottom-0 grid h-20 place-content-center px-6 text-center font-serif text-lg/snug text-balance text-white",
+        onInit: (element, pswp) => {
+          pswp.on("change", () => {
+            element.textContent = pswp.currSlide?.data.alt ?? ""
+          })
+        },
+      })
     })
     lightbox.init()
 
@@ -79,7 +95,7 @@ function Home() {
                     28
                   </Chip>
                   <Chip Icon={Ruler} label="Height">
-                    5' 8.75"
+                    <Tooltip content="who’s counting?">5' 8.75"</Tooltip>
                   </Chip>
                   <Chip Icon={MapPin} label="Lives in">
                     Brooklyn, NY
